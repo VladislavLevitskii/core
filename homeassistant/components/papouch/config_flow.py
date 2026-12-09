@@ -439,16 +439,19 @@ class PapouchConfigFlow(ConfigFlow, domain=DOMAIN):
                     if entry.data.get("ip_address")
                 }
 
-                filtered_results = {
-                    ip: data for ip, data in results.items() if ip not in configured_ips
+                sorted_devices = sorted(
+                    (
+                        device
+                        for device in results
+                        if device.ip_address not in configured_ips
+                    ),
+                    key=lambda device: ipaddress.ip_address(device.ip_address),
+                )
+
+                self._discovered_ips = {
+                    device.ip_address: f"{device.ip_address} - {device.device_name} ({device.location})"
+                    for device in sorted_devices
                 }
-
-                sorted_ips = sorted(filtered_results.keys(), key=ipaddress.ip_address)
-                self._discovered_ips = {}
-
-                for ip in sorted_ips:
-                    name, location = filtered_results[ip]
-                    self._discovered_ips[ip] = f"{ip} - {name} ({location})"
 
             if not self._discovered_ips and not self.discovered_ip and not errors:
                 return await self.async_step_manual()
@@ -598,12 +601,19 @@ class PapouchConfigFlow(ConfigFlow, domain=DOMAIN):
                 for entry in self._async_current_entries()
                 if entry.data.get("host")
             }
-            filtered_results = {
-                ip: data for ip, data in results.items() if ip not in configured_hosts
-            }
+
+            sorted_devices = sorted(
+                (
+                    device
+                    for device in results
+                    if device.ip_address not in configured_hosts
+                ),
+                key=lambda device: ipaddress.ip_address(device.ip_address),
+            )
+
             self._discovered_ips = {
-                ip: f"{ip} - {name} ({location})"
-                for ip, (name, location) in filtered_results.items()
+                device.ip_address: f"{device.ip_address} - {device.device_name} ({device.location})"
+                for device in sorted_devices
             }
 
         options_dict = self._discovered_ips.copy()
